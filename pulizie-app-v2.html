@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Ore Pulizie</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family:-apple-system;
+background:#f2f2f7;
+padding:20px;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:14px;
+margin-bottom:16px;
+}
+
+input,button{
+width:100%;
+padding:12px;
+margin-top:8px;
+font-size:16px;
+}
+
+button{
+background:#007aff;
+color:white;
+border:none;
+border-radius:8px;
+}
+
+.entry{
+display:flex;
+justify-content:space-between;
+padding:6px 0;
+}
+
+.tot{
+font-size:20px;
+font-weight:bold;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h2>Ore Pulizie</h2>
+
+<div class="card">
+
+<label>Data</label>
+<input type="date" id="data">
+
+<label>Ore lavorate</label>
+<input type="number" step="0.5" id="ore">
+
+<button onclick="salva()">Salva</button>
+
+</div>
+
+<div class="card">
+
+<h3>Storico</h3>
+<div id="lista"></div>
+
+</div>
+
+<div class="card">
+
+<h3>Totale mese</h3>
+
+<div id="totOre" class="tot"></div>
+<div id="totEuro"></div>
+
+</div>
+
+<div class="card">
+
+<h3>Grafico ore</h3>
+<canvas id="grafico"></canvas>
+
+</div>
+
+<script>
+
+let SCRIPT_URL="https://script.google.com/macros/s/AKfycbxcGm4eSCL-NVvRIBOiP1sh8f9tDQ075BR2YpvvePX9oHYDAquY2v4KhWRR-iGDqD6d/exec"
+let COSTO_ORARIO=12
+
+function salva(){
+
+let data=document.getElementById("data").value
+let ore=parseFloat(document.getElementById("ore").value)
+
+fetch(SCRIPT_URL,{
+method:"POST",
+body:JSON.stringify({
+data:data,
+ore:ore
+})
+})
+.then(()=>carica())
+
+}
+
+function carica(){
+
+fetch(SCRIPT_URL)
+.then(r=>r.json())
+.then(dati=>{
+
+let lista=document.getElementById("lista")
+lista.innerHTML=""
+
+let mesi={}
+let totOre=0
+let meseCorrente=new Date().getMonth()
+
+dati.reverse().forEach(e=>{
+
+let r=document.createElement("div")
+r.className="entry"
+
+r.innerHTML=
+`<span>${e[0]}</span>
+<span>${e[1]}h</span>`
+
+lista.appendChild(r)
+
+let d=new Date(e[0])
+
+if(d.getMonth()==meseCorrente){
+totOre+=Number(e[1])
+}
+
+let key=d.getFullYear()+"-"+(d.getMonth()+1)
+
+if(!mesi[key])mesi[key]=0
+
+mesi[key]+=Number(e[1])
+
+})
+
+document.getElementById("totOre").innerHTML=totOre+" ore"
+document.getElementById("totEuro").innerHTML="€ "+(totOre*COSTO_ORARIO)
+
+grafico(mesi)
+
+})
+
+}
+
+function grafico(mesi){
+
+let labels=[]
+let values=[]
+
+for(let m in mesi){
+
+labels.push(m)
+values.push(mesi[m])
+
+}
+
+let ctx=document.getElementById("grafico")
+
+new Chart(ctx,{
+type:'bar',
+data:{
+labels:labels,
+datasets:[{
+label:'Ore lavorate',
+data:values
+}]
+}
+})
+
+}
+
+carica()
+
+</script>
+
+</body>
+</html>
